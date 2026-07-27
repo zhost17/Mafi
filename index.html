@@ -381,7 +381,71 @@
       </div>
     </div>
   </section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+ const SUPABASE_URL = 'https://cccvonzprtwbxexusynv.supabase.co'; // <--- Put URL here
+  const SUPABASE_ANON_KEY = 'sb_publishable_ikFTV8_HoBCy74n8pFSqqQ_45a8ioIB'; // <--- Put Anon Key here
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  async function loadCafeData() {
+    // 1. Fetch and render Menu Items
+    const { data: menuItems, error: menuError } = await supabaseClient.from('menu_items').select('*');
+    if (!menuError && menuItems && menuItems.length > 0) {
+      const menuSection = document.querySelector('#menu .wrap');
+      if (menuSection) {
+        // Group items by category dynamically
+        const categories = {};
+        menuItems.forEach(item => {
+          if (!categories[item.category]) categories[item.category] = [];
+          categories[item.category].push(item);
+        });
+
+        let menuHtml = `
+          <div class="section-head reveal">
+            <h2>Menu</h2>
+            <div class="section-note">Prices in Birr. Fasting (vegan) dishes marked with a leaf.</div>
+          </div>
+        `;
+
+        for (const [catName, items] of Object.entries(categories)) {
+          menuHtml += `
+            <div class="menu-group reveal">
+              <div class="menu-group-title">${catName}</div>
+              ${items.map(item => `
+                <div class="menu-item">
+                  <div>
+                    <span class="menu-item-name">${item.name}</span>
+                    <span class="menu-item-desc">${item.description || ''}</span>
+                  </div>
+                  <div class="menu-item-price">${item.price}</div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+        menuSection.innerHTML = menuHtml;
+      }
+    }
+
+    // 2. Fetch and render Branches
+    const { data: branches, error: branchError } = await supabaseClient.from('branches').select('*');
+    if (!branchError && branches && branches.length > 0) {
+      const branchesGrid = document.querySelector('.branches-grid');
+      if (branchesGrid) {
+        branchesGrid.innerHTML = branches.map(b => `
+          <div class="branch-card">
+            <div class="branch-name">${b.name}</div>
+            <div class="branch-hours">${b.hours}</div>
+            <div class="branch-phone">${b.phone || ''}</div>
+          </div>
+        `).join('');
+      }
+    }
+  }
+
+  // Run on page load
+  loadCafeData();
+</script>
   <!-- VISIT -->
   <section class="section visit" id="visit">
     <div class="wrap">
