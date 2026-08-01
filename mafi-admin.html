@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mafi — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #241209;
+    --ink-soft: #6B5A48;
+    --paper: #F1E9DA;
+    --paper-raised: #FBF6EC;
+    --line: #DFD2B8;
+    --gold: #C4901F;
+    --gold-deep: #8F6710;
+    --red: #A13B2A;
+    --display: 'Fraunces', serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.5;-webkit-font-smoothing:antialiased;}
+  a{color:inherit;}
+  button{font-family:var(--body);cursor:pointer;}
+  input, textarea, select{font-family:var(--body);}
+
+  /* ---- Login gate ---- */
+  #loginScreen{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  }
+  .login-card{
+    background:var(--paper-raised);border:1px solid var(--line);padding:40px;width:100%;max-width:360px;
+  }
+  .login-card h1{font-family:var(--display);font-size:28px;margin-bottom:6px;}
+  .login-card p{font-size:13px;color:var(--ink-soft);margin-bottom:24px;}
+  .login-card input{
+    width:100%;padding:12px 14px;border:1px solid var(--line);background:var(--paper);
+    font-size:14px;margin-bottom:14px;border-radius:2px;
+  }
+  .login-card input:focus{outline:2px solid var(--gold-deep);outline-offset:1px;}
+  .login-card button{
+    width:100%;padding:12px;background:var(--ink);color:var(--paper);border:none;
+    font-family:var(--mono);font-size:13px;letter-spacing:0.03em;border-radius:2px;
+  }
+  .login-card button:hover{background:var(--gold-deep);}
+  .login-error{color:var(--red);font-size:13px;margin-top:10px;min-height:16px;}
+  .login-note{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:18px;line-height:1.6;}
+
+  /* ---- Admin shell ---- */
+  #adminScreen{display:none;min-height:100vh;}
+  .admin-header{
+    position:sticky;top:0;z-index:10;background:var(--ink);color:var(--paper);
+    display:flex;align-items:center;justify-content:space-between;padding:18px 28px;
+  }
+  .admin-logo{font-family:var(--display);font-weight:700;font-size:19px;}
+  .admin-logo span{color:var(--gold);}
+  .logout-btn{
+    background:none;border:1px solid #5a4530;color:var(--paper);padding:8px 14px;
+    font-family:var(--mono);font-size:12px;border-radius:2px;
+  }
+  .logout-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+  .tabs{display:flex;gap:2px;background:var(--line);border-bottom:1px solid var(--line);}
+  .tab-btn{
+    flex:1;padding:16px;background:var(--paper-raised);border:none;
+    font-family:var(--mono);font-size:12px;letter-spacing:0.05em;text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .tab-btn.active{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--gold-deep);}
+
+  .admin-body{max-width:920px;margin:0 auto;padding:40px 28px 100px;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+  .panel-head h2{font-family:var(--display);font-size:26px;}
+  .panel-head p{font-family:var(--mono);font-size:12px;color:var(--ink-soft);}
+
+  .btn{
+    padding:10px 16px;border:none;border-radius:2px;font-family:var(--mono);font-size:12px;letter-spacing:0.03em;
+  }
+  .btn-primary{background:var(--ink);color:var(--paper);}
+  .btn-primary:hover{background:var(--gold-deep);}
+  .btn-danger{background:none;border:1px solid var(--red);color:var(--red);}
+  .btn-danger:hover{background:var(--red);color:var(--paper);}
+  .btn-ghost{background:none;border:1px solid var(--line);color:var(--ink-soft);}
+  .btn-ghost:hover{border-color:var(--ink);color:var(--ink);}
+
+  .card{background:var(--paper-raised);border:1px solid var(--line);padding:20px 22px;margin-bottom:12px;border-radius:2px;}
+  .card-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;}
+  .card-title{font-family:var(--display);font-weight:600;font-size:18px;margin-bottom:4px;}
+  .card-meta{font-family:var(--mono);font-size:12px;color:var(--ink-soft);}
+  .card-desc{font-size:14px;color:var(--ink-soft);margin-top:4px;}
+  .card-actions{display:flex;gap:8px;flex-shrink:0;}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+  .form-grid.full{grid-template-columns:1fr;}
+  .form-field{display:flex;flex-direction:column;gap:6px;}
+  .form-field label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-soft);}
+  .form-field input, .form-field select, .form-field textarea{
+    padding:10px 12px;border:1px solid var(--line);background:var(--paper);border-radius:2px;font-size:14px;
+  }
+  .form-field textarea{min-height:70px;resize:vertical;}
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus{outline:2px solid var(--gold-deep);outline-offset:1px;}
+
+  .add-panel{background:var(--paper-raised);border:1px dashed var(--line);padding:22px;margin-bottom:28px;border-radius:2px;}
+  .add-panel-title{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:0.05em;color:var(--gold-deep);margin-bottom:16px;}
+
+  .empty-state{font-family:var(--mono);font-size:13px;color:var(--ink-soft);padding:30px 0;text-align:center;}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:2px;
+    font-family:var(--mono);font-size:13px;opacity:0;pointer-events:none;transition:opacity .3s ease;z-index:200;
+  }
+  .toast.show{opacity:1;}
+
+  .msg-body{font-size:14px;margin-top:8px;white-space:pre-wrap;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>Mafi<span style="color:var(--gold-deep);">.</span> Admin</h1>
+    <p>Sign in with your admin account to manage the site.</p>
+    <input type="email" id="emailInput" placeholder="Email" autofocus>
+    <input type="password" id="pwInput" placeholder="Password">
+    <button id="pwSubmit" class="btn-primary" style="background:var(--ink);color:var(--paper);">Sign In</button>
+    <div class="login-error" id="loginError"></div>
+    <div class="login-note">Signed in via Supabase Auth. Create your admin account in the Supabase dashboard under Authentication → Users, then sign in here with that email and password.</div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+
+<div id="adminScreen">
+  <div class="admin-header">
+    <div class="admin-logo">Mafi<span>.</span> Admin</div>
+    <button class="logout-btn" id="logoutBtn">Log out</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="menu">Menu</button>
+    <button class="tab-btn" data-tab="branches">Branches</button>
+    <button class="tab-btn" data-tab="messages">Messages <span id="msgBadge"></span></button>
+  </div>
+
+  <div class="admin-body">
+
+    <!-- MENU PANEL -->
+    <div class="panel active" id="panel-menu">
+      <div class="panel-head">
+        <h2>Menu Items</h2>
+        <p id="menuCount"></p>
+      </div>
+
+      <div class="add-panel">
+        <div class="add-panel-title">Add a menu item</div>
+        <div class="form-grid">
+          <div class="form-field"><label>Category</label><input type="text" id="mCategory" placeholder="e.g. Coffee & Tea"></div>
+          <div class="form-field"><label>Price</label><input type="text" id="mPrice" placeholder="e.g. 65 ETB"></div>
+          <div class="form-field"><label>Name</label><input type="text" id="mName" placeholder="e.g. Macchiato"></div>
+          <div class="form-field"><label>Description</label><input type="text" id="mDesc" placeholder="Short description"></div>
+        </div>
+        <button class="btn btn-primary" id="addMenuBtn">Add Item</button>
+      </div>
+
+      <div id="menuList"></div>
+    </div>
+
+    <!-- BRANCHES PANEL -->
+    <div class="panel" id="panel-branches">
+      <div class="panel-head">
+        <h2>Branches</h2>
+        <p id="branchCount"></p>
+      </div>
+
+      <div class="add-panel">
+        <div class="add-panel-title">Add a branch</div>
+        <div class="form-grid">
+          <div class="form-field"><label>Name</label><input type="text" id="bName" placeholder="e.g. Bole Road"></div>
+          <div class="form-field"><label>Phone</label><input type="text" id="bPhone" placeholder="+251 9XX XXX XXX"></div>
+        </div>
+        <div class="form-grid full">
+          <div class="form-field"><label>Hours</label><input type="text" id="bHours" placeholder="e.g. Mon – Sun, 7:00 – 21:00"></div>
+        </div>
+        <button class="btn btn-primary" id="addBranchBtn">Add Branch</button>
+      </div>
+
+      <div id="branchList"></div>
+    </div>
+
+    <!-- MESSAGES PANEL -->
+    <div class="panel" id="panel-messages">
+      <div class="panel-head">
+        <h2>Contact Messages</h2>
+        <p id="msgCount"></p>
+      </div>
+      <div id="msgList"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+  // ---- Fill these in with your own Supabase project values ----
+  const SUPABASE_URL = 'https://cccvonzprtwbxexusynv.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_ikFTV8_HoBCy74n8pFSqqQ_45a8ioIB';
+  // ----------------------------------------------------------------
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let menuData = [];
+  let branchData = [];
+  let msgData = [];
+  let editingMenuId = null;
+  let editingBranchId = null;
+
+  // ---------- LOGIN ----------
+  document.getElementById('pwSubmit').addEventListener('click', tryLogin);
+  document.getElementById('pwInput').addEventListener('keydown', e => { if(e.key === 'Enter') tryLogin(); });
+  document.getElementById('emailInput').addEventListener('keydown', e => { if(e.key === 'Enter') tryLogin(); });
+
+  async function tryLogin(){
+    const email = document.getElementById('emailInput').value.trim();
+    const password = document.getElementById('pwInput').value;
+    document.getElementById('loginError').textContent = '';
+    if(!email || !password){
+      document.getElementById('loginError').textContent = 'Enter your email and password.';
+      return;
+    }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if(error){
+      document.getElementById('loginError').textContent = error.message;
+      return;
+    }
+    showAdmin();
+  }
+
+  function showAdmin(){
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminScreen').style.display = 'block';
+    loadAll();
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await sb.auth.signOut();
+    document.getElementById('adminScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('emailInput').value = '';
+    document.getElementById('loginError').textContent = '';
+  });
+
+  // On load, check for an existing Supabase session so a refresh doesn't log you out
+  (async function checkSession(){
+    const { data: { session } } = await sb.auth.getSession();
+    if(session) showAdmin();
+  })();
+
+  // ---------- TABS ----------
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str == null ? '' : String(str);
+    return d.innerHTML;
+  }
+
+  // ---------- DATA LOAD ----------
+  async function loadAll(){
+    await Promise.all([loadMenu(), loadBranches(), loadMessages()]);
+    renderMenu();
+    renderBranches();
+    renderMessages();
+  }
+
+  async function loadMenu(){
+    const { data, error } = await sb.from('menu_items').select('*').order('created_at');
+    menuData = error ? [] : data;
+    if(error) toast('Could not load menu: ' + error.message);
+  }
+  async function loadBranches(){
+    const { data, error } = await sb.from('branches').select('*').order('created_at');
+    branchData = error ? [] : data;
+    if(error) toast('Could not load branches: ' + error.message);
+  }
+  async function loadMessages(){
+    const { data, error } = await sb.from('messages').select('*').order('created_at', { ascending: false });
+    msgData = error ? [] : data;
+    if(error) toast('Could not load messages: ' + error.message);
+  }
+
+  // ---------- MENU RENDER ----------
+  function renderMenu(){
+    document.getElementById('menuCount').textContent = menuData.length + ' item' + (menuData.length===1?'':'s');
+    const list = document.getElementById('menuList');
+    if(menuData.length === 0){
+      list.innerHTML = '<div class="empty-state">No menu items yet. Add one above.</div>';
+      return;
+    }
+    list.innerHTML = menuData.map(item => {
+      if(item.id === editingMenuId){
+        return `
+      <div class="card">
+        <div class="form-grid">
+          <div class="form-field"><label>Category</label><input type="text" id="edit_mCategory_${item.id}" value="${escapeHtml(item.category)}"></div>
+          <div class="form-field"><label>Price</label><input type="text" id="edit_mPrice_${item.id}" value="${escapeHtml(item.price)}"></div>
+          <div class="form-field"><label>Name</label><input type="text" id="edit_mName_${item.id}" value="${escapeHtml(item.name)}"></div>
+          <div class="form-field"><label>Description</label><input type="text" id="edit_mDesc_${item.id}" value="${escapeHtml(item.description)}"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-primary" onclick="saveMenuItem('${item.id}')">Save</button>
+          <button class="btn btn-ghost" onclick="cancelEditMenuItem()">Cancel</button>
+        </div>
+      </div>`;
+      }
+      return `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <div class="card-meta">${escapeHtml(item.category)}</div>
+            <div class="card-title">${escapeHtml(item.name)} — ${escapeHtml(item.price)}</div>
+            <div class="card-desc">${escapeHtml(item.description)}</div>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-ghost" onclick="editMenuItem('${item.id}')">Edit</button>
+            <button class="btn btn-danger" onclick="deleteMenuItem('${item.id}')">Delete</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('addMenuBtn').addEventListener('click', async () => {
+    const category = document.getElementById('mCategory').value.trim();
+    const name = document.getElementById('mName').value.trim();
+    const description = document.getElementById('mDesc').value.trim();
+    const price = document.getElementById('mPrice').value.trim();
+    if(!category || !name || !price){ toast('Category, name, and price are required.'); return; }
+    const { error } = await sb.from('menu_items').insert([{ category, name, description, price }]);
+    if(error){ toast('Add failed: ' + error.message); return; }
+    await loadMenu();
+    renderMenu();
+    ['mCategory','mName','mDesc','mPrice'].forEach(id => document.getElementById(id).value = '');
+    toast('Menu item added.');
+  });
+
+  window.deleteMenuItem = async function(id){
+    const { error } = await sb.from('menu_items').delete().eq('id', id);
+    if(error){ toast('Delete failed: ' + error.message); return; }
+    await loadMenu();
+    renderMenu();
+    toast('Menu item deleted.');
+  };
+
+  window.editMenuItem = function(id){
+    editingMenuId = id;
+    renderMenu();
+  };
+
+  window.cancelEditMenuItem = function(){
+    editingMenuId = null;
+    renderMenu();
+  };
+
+  window.saveMenuItem = async function(id){
+    const category = document.getElementById('edit_mCategory_' + id).value.trim();
+    const price = document.getElementById('edit_mPrice_' + id).value.trim();
+    const name = document.getElementById('edit_mName_' + id).value.trim();
+    const description = document.getElementById('edit_mDesc_' + id).value.trim();
+    if(!category || !name || !price){ toast('Category, name, and price are required.'); return; }
+    const { error } = await sb.from('menu_items').update({ category, name, description, price }).eq('id', id);
+    if(error){ toast('Update failed: ' + error.message); return; }
+    editingMenuId = null;
+    await loadMenu();
+    renderMenu();
+    toast('Menu item updated.');
+  };
+
+  // ---------- BRANCH RENDER ----------
+  function renderBranches(){
+    document.getElementById('branchCount').textContent = branchData.length + ' branch' + (branchData.length===1?'':'es');
+    const list = document.getElementById('branchList');
+    if(branchData.length === 0){
+      list.innerHTML = '<div class="empty-state">No branches yet. Add one above.</div>';
+      return;
+    }
+    list.innerHTML = branchData.map(b => {
+      if(b.id === editingBranchId){
+        return `
+      <div class="card">
+        <div class="form-grid">
+          <div class="form-field"><label>Name</label><input type="text" id="edit_bName_${b.id}" value="${escapeHtml(b.name)}"></div>
+          <div class="form-field"><label>Phone</label><input type="text" id="edit_bPhone_${b.id}" value="${escapeHtml(b.phone)}"></div>
+        </div>
+        <div class="form-grid full">
+          <div class="form-field"><label>Hours</label><input type="text" id="edit_bHours_${b.id}" value="${escapeHtml(b.hours)}"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-primary" onclick="saveBranch('${b.id}')">Save</button>
+          <button class="btn btn-ghost" onclick="cancelEditBranch()">Cancel</button>
+        </div>
+      </div>`;
+      }
+      return `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <div class="card-title">${escapeHtml(b.name)}</div>
+            <div class="card-meta">${escapeHtml(b.hours)}</div>
+            <div class="card-meta">${escapeHtml(b.phone)}</div>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-ghost" onclick="editBranch('${b.id}')">Edit</button>
+            <button class="btn btn-danger" onclick="deleteBranch('${b.id}')">Delete</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('addBranchBtn').addEventListener('click', async () => {
+    const name = document.getElementById('bName').value.trim();
+    const hours = document.getElementById('bHours').value.trim();
+    const phone = document.getElementById('bPhone').value.trim();
+    if(!name || !hours){ toast('Name and hours are required.'); return; }
+    const { error } = await sb.from('branches').insert([{ name, hours, phone }]);
+    if(error){ toast('Add failed: ' + error.message); return; }
+    await loadBranches();
+    renderBranches();
+    ['bName','bHours','bPhone'].forEach(id => document.getElementById(id).value = '');
+    toast('Branch added.');
+  });
+
+  window.deleteBranch = async function(id){
+    const { error } = await sb.from('branches').delete().eq('id', id);
+    if(error){ toast('Delete failed: ' + error.message); return; }
+    await loadBranches();
+    renderBranches();
+    toast('Branch deleted.');
+  };
+
+  window.editBranch = function(id){
+    editingBranchId = id;
+    renderBranches();
+  };
+
+  window.cancelEditBranch = function(){
+    editingBranchId = null;
+    renderBranches();
+  };
+
+  window.saveBranch = async function(id){
+    const name = document.getElementById('edit_bName_' + id).value.trim();
+    const hours = document.getElementById('edit_bHours_' + id).value.trim();
+    const phone = document.getElementById('edit_bPhone_' + id).value.trim();
+    if(!name || !hours){ toast('Name and hours are required.'); return; }
+    const { error } = await sb.from('branches').update({ name, hours, phone }).eq('id', id);
+    if(error){ toast('Update failed: ' + error.message); return; }
+    editingBranchId = null;
+    await loadBranches();
+    renderBranches();
+    toast('Branch updated.');
+  };
+
+  // ---------- MESSAGES RENDER ----------
+  function renderMessages(){
+    document.getElementById('msgCount').textContent = msgData.length + ' message' + (msgData.length===1?'':'s');
+    document.getElementById('msgBadge').textContent = msgData.length > 0 ? '(' + msgData.length + ')' : '';
+    const list = document.getElementById('msgList');
+    if(msgData.length === 0){
+      list.innerHTML = '<div class="empty-state">No messages yet.</div>';
+      return;
+    }
+    list.innerHTML = msgData.map(m => `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <div class="card-title">${escapeHtml(m.name)}</div>
+            <div class="card-meta">${escapeHtml(m.email)} · ${new Date(m.created_at).toLocaleString()}</div>
+            <div class="msg-body">${escapeHtml(m.message)}</div>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-danger" onclick="deleteMessage('${m.id}')">Delete</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.deleteMessage = async function(id){
+    const { error } = await sb.from('messages').delete().eq('id', id);
+    if(error){ toast('Delete failed: ' + error.message); return; }
+    await loadMessages();
+    renderMessages();
+    toast('Message deleted.');
+  };
+</script>
+
+</body>
+</html>
